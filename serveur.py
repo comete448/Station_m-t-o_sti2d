@@ -25,6 +25,7 @@ PERIODES = {
     "30j": (30 * 86400,  7200),      # toutes les 2 h
 }
 
+sys.stdout.reconfigure(line_buffering=True)   # affiche les messages tout de suite
 SIMULATION = "--simulation" in sys.argv
 PUBLIER = "--publier" in sys.argv
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
