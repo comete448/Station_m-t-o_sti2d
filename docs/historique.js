@@ -20,17 +20,21 @@ function dessinerGraphiques() {
 
 async function charger() {
   document.querySelectorAll(".choix-periode button").forEach(b => b.classList.toggle("actif", b.dataset.periode === periode));
+  // le CSV complet est trop gros pour être publié sur GitHub : il n'existe que sur le Pi
+  document.getElementById("export").hidden = SUR_GITHUB;
   document.getElementById("export").href = "/api/export.csv?periode=" + periode;
   history.replaceState(null, "", "?periode=" + periode);
 
   let historique, stats;
   try {
     [historique, stats] = await Promise.all([
-      lireJSON("/api/historique?periode=" + periode),
-      lireJSON("/api/stats?periode=" + periode),
+      lireJSON(adresse("historique", periode)),
+      lireJSON(adresse("stats", periode)),
     ]);
+    lireJSON(adresse("actuel")).then(bandeauSimulation).catch(() => {});
   } catch (e) {
-    document.getElementById("resume").textContent = "Serveur injoignable.";
+    document.getElementById("resume").textContent =
+      SUR_GITHUB ? "Aucune donnée publiée pour l'instant." : "Serveur injoignable.";
     return;
   }
 

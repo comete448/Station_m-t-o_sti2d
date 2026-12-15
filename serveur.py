@@ -3,14 +3,16 @@
 Installation (Raspberry Pi) : sudo apt install python3-flask python3-serial
 Lancement avec la micro:bit : python3 serveur.py /dev/ttyACM0
 Lancement sans la micro:bit : python3 serveur.py --simulation   (fausses mesures, base meteo_demo.db)
+Publication sur GitHub       : ajouter --publier (jeton dans jeton_github.txt, voir README)
 
 Trame attendue sur le port USB (une ligne toutes les 10 s) :
     METEO;vent;direction;pluie;temperature;humidite;pression;lumiere
     ex. METEO;7.2;225;1.12;18.4;63;1013;140
 """
-import csv, io, math, os, random, sqlite3, sys, threading, time
+import csv, io, json, math, os, random, sqlite3, sys, threading, time
+import urllib.error, urllib.request
 from datetime import datetime, timedelta
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 CHAMPS = ["vent", "direction", "pluie", "temperature", "humidite", "pression", "lumiere"]
 
@@ -24,9 +26,19 @@ PERIODES = {
 }
 
 SIMULATION = "--simulation" in sys.argv
+PUBLIER = "--publier" in sys.argv
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(DOSSIER, "meteo_demo.db" if SIMULATION else "meteo.db")
-app = Flask(__name__)
+SITE = os.path.join(DOSSIER, "docs")          # pages du site (les mêmes que sur GitHub Pages)
+
+# Publication sur GitHub : le Pi envoie ses données sur la branche "donnees" du dépôt,
+# et le site hébergé par GitHub Pages les lit. Le Pi n'a pas besoin d'être joignable depuis Internet.
+DEPOT = "comete448/Station_m-t-o_sti2d"
+BRANCHE_DONNEES = "donnees"
+PUBLICATION_S = 300                            # toutes les 5 minutes
+FICHIER_JETON = os.path.join(DOSSIER, "jeton_github.txt")
+
+app = Flask(__name__, static_folder=None)
 
 
 # ---------------------------------------------------------------- base de données
@@ -155,7 +167,9 @@ def api_actuel():
     db = base()
     ligne = db.execute("SELECT * FROM releves ORDER BY date DESC LIMIT 1").fetchone()
     db.close()
-    return jsonify(dict(ligne) if ligne else {})
+    if not ligne:
+        return jsonify({})
+    return jsonify(dict(ligne) | {"simulation": SIMULATION})
 
 
 @app.get("/api/historique")
@@ -228,23 +242,79 @@ def autoriser_appli(reponse):
 
 
 # ---------------------------------------------------------------- pages
+# Les pages sont des fichiers HTML ordinaires dans docs/ : les mêmes servent ici et sur GitHub Pages.
 @app.get("/")
 def accueil():
-    return render_template("index.html", page="accueil", simulation=SIMULATION)
+    return send_from_directory(SITE, "index.html")
 
 
-@app.get("/historique")
-def historique():
-    return render_template("historique.html", page="historique", simulation=SIMULATION)
+@app.get("/<path:fichier>")
+def fichier_du_site(fichier):
+    return send_from_directory(SITE, fichier)
 
 
-@app.get("/projet")
-def projet():
-    return render_template("projet.html", page="projet", simulation=SIMULATION)
+# ---------------------------------------------------------------- publication sur GitHub
+def fichiers_a_publier():
+    """Les réponses de l'API, enregistrées comme fichiers JSON (actuel.json, historique_24h.json…)."""
+    fichiers = {}
+    with app.test_client() as client:
+        fichiers["actuel.json"] = client.get("/api/actuel").get_data(as_text=True)
+        for periode in PERIODES:
+            fichiers[f"historique_{periode}.json"] = client.get(f"/api/historique?periode={periode}").get_data(as_text=True)
+            fichiers[f"stats_{periode}.json"] = client.get(f"/api/stats?periode={periode}").get_data(as_text=True)
+    return fichiers
+
+
+def github(methode, chemin, donnees, jeton):
+    requete = urllib.request.Request(
+        f"https://api.github.com/repos/{DEPOT}/{chemin}", method=methode,
+        data=json.dumps(donnees).encode(),
+        headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json",
+                 "User-Agent": "station-meteo-sin"})
+    with urllib.request.urlopen(requete, timeout=30) as reponse:
+        return json.loads(reponse.read())
+
+
+def publier(jeton):
+    """Remplace le contenu de la branche 'donnees' par un seul commit contenant les fichiers JSON.
+    On n'empile pas les commits : la branche ne garde que la dernière version."""
+    arbre = [{"path": nom, "mode": "100644", "type": "blob", "content": contenu}
+             for nom, contenu in fichiers_a_publier().items()]
+    sha_arbre = github("POST", "git/trees", {"tree": arbre}, jeton)["sha"]
+    sha_commit = github("POST", "git/commits", {"message": "Relevés du " + datetime.now().strftime("%d/%m/%Y %H:%M"),
+                                                "tree": sha_arbre, "parents": []}, jeton)["sha"]
+    try:
+        github("PATCH", f"git/refs/heads/{BRANCHE_DONNEES}", {"sha": sha_commit, "force": True}, jeton)
+    except urllib.error.HTTPError as erreur:
+        if erreur.code not in (404, 422):
+            raise
+        # première publication : la branche n'existe pas encore
+        github("POST", "git/refs", {"ref": f"refs/heads/{BRANCHE_DONNEES}", "sha": sha_commit}, jeton)
+
+
+def boucle_publication():
+    jeton = os.environ.get("GITHUB_TOKEN")
+    if not jeton and os.path.exists(FICHIER_JETON):
+        jeton = open(FICHIER_JETON).read().strip()
+    if not jeton:
+        print("Publication désactivée : pas de jeton (fichier jeton_github.txt ou variable GITHUB_TOKEN)")
+        return
+    time.sleep(15)   # laisse arriver le premier relevé
+    while True:
+        try:
+            publier(jeton)
+            print(datetime.now().strftime("%H:%M:%S"), "données publiées sur GitHub")
+        except urllib.error.HTTPError as erreur:
+            print("Publication refusée par GitHub :", erreur.code, erreur.read().decode(errors="ignore")[:200])
+        except OSError as erreur:
+            print("Publication impossible (réseau ?) :", erreur)
+        time.sleep(PUBLICATION_S)
 
 
 if __name__ == "__main__":
     creer_base()
+    if PUBLIER:
+        threading.Thread(target=boucle_publication, daemon=True).start()
     if SIMULATION:
         threading.Thread(target=simuler, daemon=True).start()
     else:

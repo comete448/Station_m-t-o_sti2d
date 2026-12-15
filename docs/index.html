@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>En direct · Station météo SIN</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13' cy='13' r='7' fill='%23f59e0b'/><path d='M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z' fill='%230e7490'/></svg>">
+</head>
+<body>
+  <header class="entete">
+    <div class="contenu entete-ligne">
+      <a class="marque" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="#f59e0b"/><path d="M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z" fill="currentColor"/></svg>
+        <span>Station météo <b>SIN</b></span>
+      </a>
+      <nav>
+        <a href="index.html" aria-current="page">En direct</a>
+        <a href="historique.html">Historique</a>
+        <a href="projet.html">Le projet</a>
+      </nav>
+    </div>
+  </header>
+  <div class="bandeau-simulation" id="bandeau-simulation" hidden>Mode simulation : les mesures affichées sont fictives.</div>
+
+  <main class="contenu">
+    <section class="titre-page">
+      <div>
+        <h1>Conditions actuelles</h1>
+        <p class="sous-titre" id="frequence">Mise à jour automatique</p>
+      </div>
+      <div id="etat" class="etat etat-attente"><span class="pastille"></span><span id="etat-texte">Connexion…</span></div>
+    </section>
+
+    <section class="direct">
+      <article class="carte carte-principale">
+        <h2>Température</h2>
+        <div class="grand-chiffre"><span id="v-temperature">–</span><small>°C</small></div>
+        <p class="tendance" id="t-temperature"></p>
+        <div class="mini-graph" id="s-temperature"></div>
+      </article>
+
+      <article class="carte carte-vent">
+        <h2>Vent</h2>
+        <div class="vent-ligne">
+          <svg id="boussole" class="boussole" viewBox="0 0 120 120" aria-label="Direction du vent">
+            <circle cx="60" cy="60" r="54" class="boussole-cercle"/>
+            <g class="boussole-graduations"></g>
+            <text x="60" y="20" class="boussole-point">N</text>
+            <text x="103" y="64" class="boussole-point">E</text>
+            <text x="60" y="108" class="boussole-point">S</text>
+            <text x="17" y="64" class="boussole-point">O</text>
+            <g id="fleche" class="boussole-fleche">
+              <path d="M60 24 L67 60 L60 54 L53 60 Z"/>
+              <path d="M60 96 L65 64 L60 68 L55 64 Z" class="queue"/>
+            </g>
+          </svg>
+          <div>
+            <div class="grand-chiffre"><span id="v-vent">–</span><small>km/h</small></div>
+            <p class="detail">Vient du <b id="v-direction">–</b></p>
+            <p class="detail" id="beaufort"></p>
+          </div>
+        </div>
+        <div class="mini-graph" id="s-vent"></div>
+      </article>
+    </section>
+
+    <section class="grille-mesures">
+      <article class="carte">
+        <h2>Humidité</h2>
+        <div class="moyen-chiffre"><span id="v-humidite">–</span><small>%</small></div>
+        <p class="tendance" id="t-humidite"></p>
+        <div class="mini-graph" id="s-humidite"></div>
+      </article>
+      <article class="carte">
+        <h2>Pression</h2>
+        <div class="moyen-chiffre"><span id="v-pression">–</span><small>hPa</small></div>
+        <p class="tendance" id="t-pression"></p>
+        <div class="mini-graph" id="s-pression"></div>
+      </article>
+      <article class="carte">
+        <h2>Pluie (cumul)</h2>
+        <div class="moyen-chiffre"><span id="v-pluie">–</span><small>mm</small></div>
+        <p class="tendance" id="t-pluie"></p>
+        <div class="mini-graph" id="s-pluie"></div>
+      </article>
+      <article class="carte">
+        <h2>Luminosité</h2>
+        <div class="moyen-chiffre"><span id="v-lumiere">–</span><small>/255</small></div>
+        <p class="tendance" id="t-lumiere"></p>
+        <div class="mini-graph" id="s-lumiere"></div>
+      </article>
+    </section>
+
+    <p class="note">Les petites courbes montrent la dernière heure. Le cumul de pluie compte depuis le démarrage de la micro:bit.
+      <a href="historique.html">Voir l'historique complet →</a></p>
+  </main>
+
+  <footer class="contenu pied">
+    Lycée Charles Poncet · Bac STI2D SIN 2026–2027 · Mehdi D, Raphaël, Ethan, Mehdi M
+  </footer>
+  <script src="commun.js"></script>
+  <script src="graphiques.js"></script>
+  <script src="direct.js"></script>
+</body>
+</html>

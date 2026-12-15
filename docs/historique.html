@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historique · Station météo SIN</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13' cy='13' r='7' fill='%23f59e0b'/><path d='M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z' fill='%230e7490'/></svg>">
+</head>
+<body>
+  <header class="entete">
+    <div class="contenu entete-ligne">
+      <a class="marque" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="#f59e0b"/><path d="M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z" fill="currentColor"/></svg>
+        <span>Station météo <b>SIN</b></span>
+      </a>
+      <nav>
+        <a href="index.html">En direct</a>
+        <a href="historique.html" aria-current="page">Historique</a>
+        <a href="projet.html">Le projet</a>
+      </nav>
+    </div>
+  </header>
+  <div class="bandeau-simulation" id="bandeau-simulation" hidden>Mode simulation : les mesures affichées sont fictives.</div>
+
+  <main class="contenu">
+    <section class="titre-page">
+      <div>
+        <h1>Historique</h1>
+        <p class="sous-titre" id="resume">Chargement…</p>
+      </div>
+      <div class="outils">
+        <div class="choix-periode" role="group" aria-label="Période">
+          <button data-periode="1h">1 h</button>
+          <button data-periode="24h">24 h</button>
+          <button data-periode="7j">7 jours</button>
+          <button data-periode="30j">30 jours</button>
+        </div>
+        <a class="bouton" id="export" href="#">Exporter CSV</a>
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>Résumé de la période</h2>
+      <div class="tableau-defile">
+        <table class="tableau-stats">
+          <thead><tr><th>Grandeur</th><th>Minimum</th><th>Moyenne</th><th>Maximum</th></tr></thead>
+          <tbody id="stats"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grille-graphes">
+      <article class="carte graphe-large"><h2>Température <small>°C</small></h2><div class="graph" id="g-temperature"></div></article>
+      <article class="carte"><h2>Humidité <small>%</small></h2><div class="graph" id="g-humidite"></div></article>
+      <article class="carte"><h2>Pression <small>hPa</small></h2><div class="graph" id="g-pression"></div></article>
+      <article class="carte"><h2>Vitesse du vent <small>km/h</small></h2><div class="graph" id="g-vent"></div></article>
+      <article class="carte"><h2>Pluie tombée <small>mm</small></h2><div class="graph" id="g-pluie"></div></article>
+      <article class="carte"><h2>Luminosité <small>/255</small></h2><div class="graph" id="g-lumiere"></div></article>
+      <article class="carte"><h2>Rose des vents <small>% du temps</small></h2><div id="rose" class="rose"></div></article>
+    </section>
+  </main>
+
+  <footer class="contenu pied">
+    Lycée Charles Poncet · Bac STI2D SIN 2026–2027 · Mehdi D, Raphaël, Ethan, Mehdi M
+  </footer>
+  <script src="commun.js"></script>
+  <script src="graphiques.js"></script>
+  <script src="historique.js"></script>
+</body>
+</html>

@@ -1,5 +1,28 @@
 // Fonctions partagées par toutes les pages
 
+// D'où viennent les données ?
+// - site ouvert sur le Raspberry Pi : directement l'API du Pi (/api/…), en temps réel ;
+// - site ouvert sur GitHub Pages : les fichiers JSON que le Pi publie toutes les 5 min sur la branche "donnees".
+const DONNEES_GITHUB = "https://raw.githubusercontent.com/comete448/Station_m-t-o_sti2d/donnees/";
+const parametreDonnees = new URLSearchParams(location.search).get("donnees");   // pour tester : ?donnees=URL
+if (parametreDonnees) sessionStorage.setItem("donnees", parametreDonnees);
+const SOURCE_FICHIERS = sessionStorage.getItem("donnees")
+  || (location.hostname.endsWith("github.io") ? DONNEES_GITHUB : null);
+const SUR_GITHUB = SOURCE_FICHIERS !== null;
+
+// adresse("actuel") ou adresse("historique", "24h")
+function adresse(type, periode) {
+  if (SUR_GITHUB) {
+    // ?t=… évite que le navigateur garde une ancienne version en cache
+    return `${SOURCE_FICHIERS}${type}${periode ? "_" + periode : ""}.json?t=${Date.now()}`;
+  }
+  return `/api/${type}${periode ? "?periode=" + periode : ""}`;
+}
+
+function bandeauSimulation(actuel) {
+  document.getElementById("bandeau-simulation").hidden = !actuel.simulation;
+}
+
 const POINTS_CARDINAUX = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 

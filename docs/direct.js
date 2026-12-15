@@ -1,7 +1,11 @@
 // Page "En direct" : dernier relevé + courbes de la dernière heure, mis à jour toutes les 10 s
 
-const ACTUALISATION_MS = 10000;
-const RETARD_MAX_S = 60;   // au-delà, on considère que la station ne transmet plus
+// Sur le Pi : nouveau relevé toutes les 10 s. Sur GitHub : publication toutes les 5 min (+ jusqu'à 5 min de cache).
+const ACTUALISATION_MS = SUR_GITHUB ? 60000 : 10000;
+const RETARD_MAX_S = SUR_GITHUB ? 20 * 60 : 60;   // au-delà, on considère que la station ne transmet plus
+document.getElementById("frequence").textContent = SUR_GITHUB
+  ? "Données publiées par la station toutes les 5 minutes"
+  : "Mise à jour automatique toutes les 10 secondes";
 
 // Graduations de la boussole
 const graduationsBoussole = document.querySelector(".boussole-graduations");
@@ -46,18 +50,22 @@ function tendance(cle, releves, actuel) {
 async function actualiser() {
   let actuel, historique;
   try {
-    [actuel, historique] = await Promise.all([lireJSON("/api/actuel"), lireJSON("/api/historique?periode=1h")]);
+    [actuel, historique] = await Promise.all([lireJSON(adresse("actuel")), lireJSON(adresse("historique", "1h"))]);
   } catch (e) {
-    afficherEtat("etat-erreur", "Serveur injoignable");
+    afficherEtat("etat-erreur", SUR_GITHUB ? "Aucune donnée publiée pour l'instant" : "Serveur injoignable");
     return;
   }
   if (!actuel.date) {
     afficherEtat("etat-attente", "En attente du premier relevé");
     return;
   }
+  bandeauSimulation(actuel);
 
-  const retard = (Date.now() - lireDate(actuel.date)) / 1000;
-  const heure = lireDate(actuel.date).toLocaleTimeString("fr-FR");
+  const date = lireDate(actuel.date);
+  const retard = (Date.now() - date) / 1000;
+  const heure = retard > 86400
+    ? date.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleTimeString("fr-FR", SUR_GITHUB ? { hour: "2-digit", minute: "2-digit" } : {});
   if (retard > RETARD_MAX_S) afficherEtat("etat-vieux", `Station muette depuis ${heure}`);
   else afficherEtat("etat-ok", `En ligne · relevé de ${heure}`);
 

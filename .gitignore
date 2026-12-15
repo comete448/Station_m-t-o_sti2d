@@ -6,3 +6,6 @@
 __pycache__/
 *.pyc
 .venv/
+
+# jeton GitHub du Pi : ne JAMAIS le publier
+jeton_github.txt
