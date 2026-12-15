@@ -86,6 +86,25 @@ METEO;7.2;225;1.12;18.4;63;1013;140
 | pression | hPa | |
 | lumiere | 0–255 | capteur de la micro:bit |
 
+## Retard des données sur GitHub, et comment passer au temps réel plus tard
+
+Sur GitHub, une mesure arrive avec **10 s à 1 min 15 de retard** : le Pi publie toutes les minutes,
+et le site vérifie toutes les 10 s s'il y a du nouveau. La page affiche l'âge exact de la mesure (« il y a 25 s »).
+Sur le réseau du Pi, le retard est de 10 s au plus.
+
+On ne peut pas publier beaucoup plus souvent : GitHub n'est pas fait pour le temps réel.
+Pour savoir quelle est la dernière publication, chaque visiteur interroge GitHub, qui accepte 60 demandes par heure
+et par connexion internet (les demandes sans nouveauté ne comptent pas).
+
+**Pour passer plus tard au vrai temps réel**, tout ce qui concerne la provenance des données est dans
+`docs/source.js`. Il suffit d'y écrire une nouvelle source qui fournit les mêmes fonctions
+(`lire`, `exportCSV`, `intervalleMs`, `retardMaxS`, `rythme`) et de la choisir à la fin du fichier ;
+les pages n'ont pas à changer. Par exemple, avec **MQTT** (le protocole des objets connectés) :
+
+1. Sur le Pi, envoyer chaque trame sur un serveur MQTT (bibliothèque `python3-paho-mqtt`), sujet par ex. `sin-meteo/actuel`.
+2. Dans `source.js`, une source `SOURCE_MQTT` qui s'abonne à ce sujet (bibliothèque `mqtt.js`, par WebSocket)
+   pour `lire("actuel")`, et qui reprend `SOURCE_GITHUB.lire` pour l'historique et les statistiques.
+
 ## Données pour l'application mobile
 
 | Sur le réseau du Pi (temps réel) | Partout (publié toutes les minutes) | Contenu |
@@ -106,7 +125,8 @@ docs/                 le site (servi par le Pi et par GitHub Pages)
   historique.html     page Historique
   projet.html         page Le projet
   style.css           mise en page (thème clair et sombre)
-  commun.js           fonctions communes, choix de la source des données
+  commun.js           fonctions communes
+  source.js           d'où viennent les données (Pi, GitHub…) : le seul fichier à changer pour une autre source
   graphiques.js       courbes, barres et rose des vents en SVG
   direct.js           page En direct
   historique.js       page Historique

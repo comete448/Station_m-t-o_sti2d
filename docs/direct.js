@@ -1,11 +1,8 @@
 // Page "En direct" : dernier relevé + courbes de la dernière heure, mis à jour toutes les 10 s
 
-// Sur le Pi : nouveau relevé toutes les 10 s. Sur GitHub : publication toutes les minutes.
-const ACTUALISATION_MS = SUR_GITHUB ? 30000 : 10000;
-const RETARD_MAX_S = SUR_GITHUB ? 5 * 60 : 60;   // au-delà, on considère que la station ne transmet plus
-document.getElementById("frequence").textContent = SUR_GITHUB
-  ? "Données publiées par la station toutes les minutes"
-  : "Mise à jour automatique toutes les 10 secondes";
+// Le rythme et la provenance des données sont réglés dans source.js
+document.getElementById("frequence").textContent = SOURCE.rythme;
+let dateReleve = null;   // date du relevé affiché, pour le compteur « il y a … »
 
 // Graduations de la boussole
 const graduationsBoussole = document.querySelector(".boussole-graduations");
@@ -50,9 +47,10 @@ function tendance(cle, releves, actuel) {
 async function actualiser() {
   let actuel, historique;
   try {
-    [actuel, historique] = await Promise.all([lireJSON(adresse("actuel")), lireJSON(adresse("historique", "1h"))]);
+    [actuel, historique] = await Promise.all([SOURCE.lire("actuel"), SOURCE.lire("historique", "1h")]);
   } catch (e) {
-    afficherEtat("etat-erreur", SUR_GITHUB ? "Aucune donnée publiée pour l'instant" : "Serveur injoignable");
+    dateReleve = null;
+    afficherEtat("etat-erreur", SOURCE === SOURCE_PI ? "Serveur injoignable" : "Aucune donnée publiée pour l'instant");
     return;
   }
   if (!actuel.date) {
@@ -61,13 +59,9 @@ async function actualiser() {
   }
   bandeauSimulation(actuel);
 
-  const date = lireDate(actuel.date);
-  const retard = (Date.now() - date) / 1000;
-  const heure = retard > 86400
-    ? date.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleTimeString("fr-FR", SUR_GITHUB ? { hour: "2-digit", minute: "2-digit" } : {});
-  if (retard > RETARD_MAX_S) afficherEtat("etat-vieux", `Station muette depuis ${heure}`);
-  else afficherEtat("etat-ok", `En ligne · relevé de ${heure}`);
+  if (dateReleve && lireDate(actuel.date).getTime() === dateReleve.getTime()) return;   // rien de nouveau
+  dateReleve = lireDate(actuel.date);
+  afficherAge();
 
   for (const [cle, g] of Object.entries(GRANDEURS)) {
     document.getElementById("v-" + cle).textContent = formater(actuel[cle], g.decimales);
@@ -102,6 +96,19 @@ async function actualiser() {
   for (const cle of ["temperature", "humidite", "pression", "lumiere", "pluie"]) tendance(cle, pleins, dernier);
 }
 
+// « relevé de 11:02:58 · il y a 25 s », recalculé chaque seconde
+function afficherAge() {
+  if (!dateReleve) return;
+  const retard = Math.max(0, Math.round((Date.now() - dateReleve) / 1000));
+  const heure = retard > 86400
+    ? dateReleve.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : dateReleve.toLocaleTimeString("fr-FR");
+  const age = retard < 60 ? `${retard} s` : retard < 3600 ? `${Math.floor(retard / 60)} min ${retard % 60} s` : null;
+  if (retard > SOURCE.retardMaxS) afficherEtat("etat-vieux", `Station muette depuis ${heure}`);
+  else afficherEtat("etat-ok", `En ligne · relevé de ${heure}${age ? " · il y a " + age : ""}`);
+}
+
 actualiser();
-setInterval(actualiser, ACTUALISATION_MS);
-window.addEventListener("resize", actualiser);
+setInterval(actualiser, SOURCE.intervalleMs);
+setInterval(afficherAge, 1000);
+window.addEventListener("resize", () => { dateReleve = null; actualiser(); });
