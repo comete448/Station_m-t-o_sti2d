@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}{% endblock %} · Station météo SIN</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13' cy='13' r='7' fill='%23f59e0b'/><path d='M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z' fill='%230e7490'/></svg>">
+</head>
+<body>
+  <header class="entete">
+    <div class="contenu entete-ligne">
+      <a class="marque" href="/">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="#f59e0b"/><path d="M9 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1 0 9z" fill="currentColor"/></svg>
+        <span>Station météo <b>SIN</b></span>
+      </a>
+      <nav>
+        <a href="/" {% if page == 'accueil' %}aria-current="page"{% endif %}>En direct</a>
+        <a href="/historique" {% if page == 'historique' %}aria-current="page"{% endif %}>Historique</a>
+        <a href="/projet" {% if page == 'projet' %}aria-current="page"{% endif %}>Le projet</a>
+      </nav>
+    </div>
+  </header>
+  {% if simulation %}
+  <div class="bandeau-simulation">Mode simulation : les mesures affichées sont fictives.</div>
+  {% endif %}
+  <main class="contenu">
+    {% block contenu %}{% endblock %}
+  </main>
+  <footer class="contenu pied">
+    Lycée Charles Poncet · Bac STI2D SIN 2026–2027 · Mehdi D, Raphaël, Ethan, Mehdi M
+  </footer>
+  <script src="{{ url_for('static', filename='commun.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

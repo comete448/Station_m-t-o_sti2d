@@ -1,0 +1,35 @@
+// Fonctions partagées par toutes les pages
+
+const POINTS_CARDINAUX = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+  "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+
+const GRANDEURS = {
+  temperature: { nom: "Température", unite: "°C", decimales: 1 },
+  humidite:    { nom: "Humidité",    unite: "%",   decimales: 0 },
+  pression:    { nom: "Pression",    unite: "hPa", decimales: 0 },
+  vent:        { nom: "Vent",        unite: "km/h", decimales: 1 },
+  lumiere:     { nom: "Luminosité",  unite: "/255", decimales: 0 },
+  pluie:       { nom: "Pluie",       unite: "mm",  decimales: 1 },
+};
+
+function pointCardinal(degres) {
+  return POINTS_CARDINAUX[Math.round(degres / 22.5) % 16];
+}
+
+function formater(valeur, decimales) {
+  if (valeur === null || valeur === undefined || isNaN(valeur)) return "–";
+  return Number(valeur).toLocaleString("fr-FR", {
+    minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+  });
+}
+
+// "2026-12-15 14:32:10" (heure locale du Pi) -> objet Date
+function lireDate(texte) {
+  return new Date(texte.replace(" ", "T"));
+}
+
+async function lireJSON(adresse) {
+  const reponse = await fetch(adresse, { cache: "no-store" });
+  if (!reponse.ok) throw new Error("Erreur " + reponse.status);
+  return reponse.json();
+}

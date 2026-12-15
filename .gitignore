@@ -1,0 +1,8 @@
+# bases de données (relevés)
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
