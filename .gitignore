@@ -1,0 +1,4 @@
+# fabriqués par GitHub au moment de créer l'APK
+node_modules/
+android/
+package-lock.json

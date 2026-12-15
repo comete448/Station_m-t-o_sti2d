@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Station météo SIN</title>
+  <meta name="theme-color" content="#0e7490">
+  <meta name="description" content="Mesures de la station météo SIN, par Internet ou en Bluetooth direct.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Météo SIN">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="barre-haut">
+    <div>
+      <h1>Station météo SIN</h1>
+      <p id="age" class="age">Connexion…</p>
+    </div>
+    <button id="pastille-source" class="pastille-source" type="button"></button>
+  </header>
+  <div class="bandeau-simulation" id="bandeau-simulation" hidden>Mode simulation : mesures fictives</div>
+
+  <main>
+    <!-- ======================== EN DIRECT ======================== -->
+    <section id="vue-direct" class="vue">
+      <article class="carte carte-temp">
+        <div class="carte-titre">Température</div>
+        <div class="grand"><span id="v-temperature">–</span><small>°C</small></div>
+        <div class="tendance" id="t-temperature"></div>
+        <div class="mini-graph" id="s-temperature"></div>
+      </article>
+
+      <article class="carte">
+        <div class="carte-titre">Vent</div>
+        <div class="vent">
+          <svg class="boussole" viewBox="0 0 120 120" aria-label="Direction du vent">
+            <circle cx="60" cy="60" r="54" class="boussole-cercle"/>
+            <g id="graduations"></g>
+            <text x="60" y="20" class="boussole-point">N</text>
+            <text x="103" y="64" class="boussole-point">E</text>
+            <text x="60" y="108" class="boussole-point">S</text>
+            <text x="17" y="64" class="boussole-point">O</text>
+            <g id="fleche" class="boussole-fleche">
+              <path d="M60 24 L67 60 L60 54 L53 60 Z"/>
+              <path d="M60 96 L65 64 L60 68 L55 64 Z" class="queue"/>
+            </g>
+          </svg>
+          <div>
+            <div class="moyen"><span id="v-vent">–</span><small>km/h</small></div>
+            <div class="detail">Vient du <b id="v-direction">–</b></div>
+            <div class="detail" id="beaufort"></div>
+          </div>
+        </div>
+      </article>
+
+      <div class="grille">
+        <article class="carte petite">
+          <div class="carte-titre">Humidité</div>
+          <div class="moyen"><span id="v-humidite">–</span><small>%</small></div>
+          <div class="tendance" id="t-humidite"></div>
+          <div class="mini-graph" id="s-humidite"></div>
+        </article>
+        <article class="carte petite">
+          <div class="carte-titre">Pression</div>
+          <div class="moyen"><span id="v-pression">–</span><small>hPa</small></div>
+          <div class="tendance" id="t-pression"></div>
+          <div class="mini-graph" id="s-pression"></div>
+        </article>
+        <article class="carte petite">
+          <div class="carte-titre">Pluie (cumul)</div>
+          <div class="moyen"><span id="v-pluie">–</span><small>mm</small></div>
+          <div class="tendance" id="t-pluie"></div>
+          <div class="mini-graph" id="s-pluie"></div>
+        </article>
+        <article class="carte petite">
+          <div class="carte-titre">Luminosité</div>
+          <div class="moyen"><span id="v-lumiere">–</span><small>/255</small></div>
+          <div class="tendance" id="t-lumiere"></div>
+          <div class="mini-graph" id="s-lumiere"></div>
+        </article>
+      </div>
+      <p class="note" id="note-direct"></p>
+    </section>
+
+    <!-- ======================== HISTORIQUE ======================== -->
+    <section id="vue-historique" class="vue" hidden>
+      <div class="choix-periode" id="choix-periode">
+        <button data-periode="1h">1 h</button>
+        <button data-periode="24h" class="actif">24 h</button>
+        <button data-periode="7j">7 j</button>
+        <button data-periode="30j">30 j</button>
+      </div>
+      <p class="note" id="resume"></p>
+      <article class="carte">
+        <div class="carte-titre">Résumé</div>
+        <table class="stats"><tbody id="stats"></tbody></table>
+      </article>
+      <article class="carte"><div class="carte-titre">Température <small>°C</small></div><div class="graph" id="g-temperature"></div></article>
+      <article class="carte"><div class="carte-titre">Humidité <small>%</small></div><div class="graph" id="g-humidite"></div></article>
+      <article class="carte"><div class="carte-titre">Pression <small>hPa</small></div><div class="graph" id="g-pression"></div></article>
+      <article class="carte"><div class="carte-titre">Vent <small>km/h</small></div><div class="graph" id="g-vent"></div></article>
+      <article class="carte"><div class="carte-titre">Pluie tombée <small>mm</small></div><div class="graph" id="g-pluie"></div></article>
+      <article class="carte"><div class="carte-titre">Luminosité <small>/255</small></div><div class="graph" id="g-lumiere"></div></article>
+      <article class="carte" id="carte-rose"><div class="carte-titre">Rose des vents</div><div class="rose" id="rose"></div></article>
+    </section>
+
+    <!-- ======================== RÉGLAGES ======================== -->
+    <section id="vue-reglages" class="vue" hidden>
+      <article class="carte">
+        <div class="carte-titre">D'où viennent les mesures ?</div>
+        <label class="choix">
+          <input type="radio" name="source" value="internet">
+          <span><b>Internet</b><small>Les données publiées par le Raspberry Pi sur GitHub, toutes les minutes. Marche partout (4G, Wi-Fi). Avec l'historique.</small></span>
+        </label>
+        <label class="choix">
+          <input type="radio" name="source" value="bluetooth">
+          <span><b>Bluetooth direct</b><small>La micro:bit envoie ses mesures au téléphone toutes les 10 s, sans passer par le Pi ni Internet. Il faut être à moins de 10 m de la station.</small></span>
+        </label>
+      </article>
+
+      <article class="carte" id="carte-bluetooth">
+        <div class="carte-titre">Bluetooth</div>
+        <p id="etat-bluetooth" class="etat-bt">Non connecté</p>
+        <button id="bouton-bluetooth" class="bouton-principal" type="button">Se connecter à la micro:bit</button>
+        <p class="note" id="aide-bluetooth"></p>
+      </article>
+
+      <article class="carte">
+        <div class="carte-titre">À propos</div>
+        <p class="texte">Projet Bac STI2D SIN 2026–2027, Lycée Charles Poncet.<br>Mehdi D, Raphaël, Ethan, Mehdi M.</p>
+        <p class="texte"><a href="https://comete448.github.io/Station_m-t-o_sti2d/" target="_blank" rel="noopener">Ouvrir le site web de la station</a></p>
+        <p class="note" id="installer"></p>
+      </article>
+    </section>
+  </main>
+
+  <nav class="onglets">
+    <button data-vue="direct" class="actif" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+      En direct
+    </button>
+    <button data-vue="historique" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+      Historique
+    </button>
+    <button data-vue="reglages" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Réglages
+    </button>
+  </nav>
+
+  <script src="graphiques.js"></script>
+  <script src="source.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

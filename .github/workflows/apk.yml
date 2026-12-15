@@ -1,0 +1,82 @@
+# Fabrique l'APK Android de l'appli à chaque envoi sur la branche "appli",
+# puis le met en téléchargement dans les Releases du dépôt.
+name: Fabriquer l'APK
+
+on:
+  push:
+    branches: [appli]
+  workflow_dispatch:
+
+permissions:
+  contents: write          # pour créer la Release avec l'APK
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Toujours la même clé de signature : on peut installer une nouvelle version par-dessus l'ancienne
+      - name: Clé de signature
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cle-signature-meteo-sin
+
+      - name: Installer Capacitor
+        run: npm install
+
+      - name: Créer le projet Android
+        run: npx cap add android
+
+      - name: Icônes et écran de démarrage
+        continue-on-error: true
+        run: npx @capacitor/assets generate --android
+
+      - name: Numéro de version
+        run: |
+          python3 - <<'EOF'
+          import re
+          chemin = "android/app/build.gradle"
+          texte = open(chemin).read()
+          texte = re.sub(r"versionCode \d+", "versionCode ${{ github.run_number }}", texte)
+          texte = re.sub(r'versionName "[^"]*"', 'versionName "1.${{ github.run_number }}"', texte)
+          open(chemin, "w").write(texte)
+          EOF
+
+      - name: Copier l'appli dans le projet Android
+        run: npx cap sync android
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../station-meteo-sin.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: station-meteo-sin-apk
+          path: station-meteo-sin.apk
+
+      - name: Mettre l'APK en téléchargement
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: appli-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Application Android n°${{ github.run_number }}
+          make_latest: true
+          files: station-meteo-sin.apk
+          body: |
+            Application Android de la station météo SIN (version 1.${{ github.run_number }}).
+            Télécharger **station-meteo-sin.apk** sur le téléphone, l'ouvrir, puis autoriser
+            « Installer des applications inconnues » quand Android le demande.

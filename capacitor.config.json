@@ -1,0 +1,18 @@
+{
+  "appId": "io.github.comete448.meteosin",
+  "appName": "Météo SIN",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Recherche de la micro:bit…",
+        "cancel": "Annuler",
+        "availableDevices": "Appareils trouvés",
+        "noDeviceFound": "Aucune micro:bit trouvée"
+      }
+    }
+  }
+}

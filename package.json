@@ -1,0 +1,15 @@
+{
+  "name": "station-meteo-sin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Application mobile de la station météo SIN (Capacitor, Android)",
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
