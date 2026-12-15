@@ -36,7 +36,7 @@ SITE = os.path.join(DOSSIER, "docs")          # pages du site (les mêmes que su
 # et le site hébergé par GitHub Pages les lit. Le Pi n'a pas besoin d'être joignable depuis Internet.
 DEPOT = "comete448/Station_m-t-o_sti2d"
 BRANCHE_DONNEES = "donnees"
-PUBLICATION_S = 300                            # toutes les 5 minutes
+PUBLICATION_S = 60                             # toutes les minutes
 
 app = Flask(__name__, static_folder=None)
 

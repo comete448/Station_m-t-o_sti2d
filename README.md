@@ -9,7 +9,7 @@ Site web de la station météo connectée (Bac STI2D SIN 2026–2027, Lycée Cha
 ```
 Capteurs ─► micro:bit V2 + weather:bit ─USB─► Raspberry Pi 4B ─────► réseau du lycée : http://ADRESSE-DU-PI:5000 (temps réel)
                                               (serveur.py + SQLite)
-                                                     │ toutes les 5 min
+                                                     │ toutes les minutes
                                                      ▼
                                      GitHub, branche « donnees » (fichiers JSON)
                                                      │
@@ -20,9 +20,9 @@ Capteurs ─► micro:bit V2 + weather:bit ─USB─► Raspberry Pi 4B ──�
 1. La micro:bit envoie une trame toutes les 10 s par USB au Pi.
 2. `serveur.py` l'enregistre dans une base SQLite.
 3. Le Pi sert le site et l'API en temps réel sur son réseau (port 5000).
-4. Toutes les 5 minutes, le Pi **publie** ses données (dernier relevé, historiques, statistiques) sur la branche `donnees` de ce dépôt.
+4. Toutes les minutes, le Pi **publie** ses données (dernier relevé, historiques, statistiques) sur la branche `donnees` de ce dépôt.
    C'est le Pi qui envoie vers GitHub : il n'a pas besoin d'être joignable depuis Internet.
-5. Le site hébergé par **GitHub Pages** (dossier `docs/`) lit ces fichiers. Les données y ont 5 à 10 minutes de retard.
+5. Le site hébergé par **GitHub Pages** (dossier `docs/`) lit ces fichiers. Les données y ont 1 à 2 minutes de retard.
 
 Les pages de `docs/` sont les mêmes sur le Pi et sur GitHub : elles détectent toutes seules d'où lire les données.
 
@@ -88,7 +88,7 @@ METEO;7.2;225;1.12;18.4;63;1013;140
 
 ## Données pour l'application mobile
 
-| Sur le réseau du Pi (temps réel) | Partout (publié toutes les 5 min) | Contenu |
+| Sur le réseau du Pi (temps réel) | Partout (publié toutes les minutes) | Contenu |
 |---|---|---|
 | `/api/actuel` | `actuel.json` | le dernier relevé |
 | `/api/historique?periode=24h` | `historique_24h.json` | relevés moyennés (`1h`, `24h`, `7j`, `30j`) ; `pluie` = mm tombés dans chaque intervalle |

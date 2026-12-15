@@ -2,7 +2,7 @@
 
 // D'où viennent les données ?
 // - site ouvert sur le Raspberry Pi : directement l'API du Pi (/api/…), en temps réel ;
-// - site ouvert sur GitHub Pages : les fichiers JSON que le Pi publie toutes les 5 min sur la branche "donnees".
+// - site ouvert sur GitHub Pages : les fichiers JSON que le Pi publie toutes les minutes sur la branche "donnees".
 const DONNEES_GITHUB = "https://raw.githubusercontent.com/comete448/Station_m-t-o_sti2d/donnees/";
 const parametreDonnees = new URLSearchParams(location.search).get("donnees");   // pour tester : ?donnees=URL
 if (parametreDonnees) sessionStorage.setItem("donnees", parametreDonnees);

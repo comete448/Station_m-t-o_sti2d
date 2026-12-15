@@ -38,7 +38,7 @@
         <li><b>Acquérir</b><span>micro:bit V2 + weather:bit, une trame toutes les 10 s</span></li>
         <li><b>Transmettre</b><span>Liaison série USB vers le Raspberry Pi (et Bluetooth vers l'appli)</span></li>
         <li><b>Stocker</b><span>Raspberry Pi 4B, base SQLite horodatée</span></li>
-        <li><b>Diffuser</b><span>Site et API sur le réseau du Pi ; publication sur GitHub toutes les 5 min</span></li>
+        <li><b>Diffuser</b><span>Site et API sur le réseau du Pi ; publication sur GitHub toutes les minutes</span></li>
       </ol>
     </section>
 
@@ -61,7 +61,7 @@
           <tr><td><code>/api/export.csv?periode=7j</code></td><td>Fichier CSV de tous les relevés (séparateur <code>;</code>)</td></tr>
         </tbody>
       </table>
-      <p>Depuis n'importe où, les mêmes données (sauf le CSV) sont publiées toutes les 5 minutes, avec un retard de 5 à 10 minutes, dans
+      <p>Depuis n'importe où, les mêmes données (sauf le CSV) sont publiées toutes les minutes, avec 1 à 2 minutes de retard, dans
         <code>https://raw.githubusercontent.com/comete448/Station_m-t-o_sti2d/donnees/</code> :
         <code>actuel.json</code>, <code>historique_24h.json</code>, <code>stats_24h.json</code>…</p>
       <p>Exemple de réponse de <code>actuel</code> :</p>

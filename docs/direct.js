@@ -1,10 +1,10 @@
 // Page "En direct" : dernier relevé + courbes de la dernière heure, mis à jour toutes les 10 s
 
-// Sur le Pi : nouveau relevé toutes les 10 s. Sur GitHub : publication toutes les 5 min (+ jusqu'à 5 min de cache).
-const ACTUALISATION_MS = SUR_GITHUB ? 60000 : 10000;
-const RETARD_MAX_S = SUR_GITHUB ? 20 * 60 : 60;   // au-delà, on considère que la station ne transmet plus
+// Sur le Pi : nouveau relevé toutes les 10 s. Sur GitHub : publication toutes les minutes.
+const ACTUALISATION_MS = SUR_GITHUB ? 30000 : 10000;
+const RETARD_MAX_S = SUR_GITHUB ? 5 * 60 : 60;   // au-delà, on considère que la station ne transmet plus
 document.getElementById("frequence").textContent = SUR_GITHUB
-  ? "Données publiées par la station toutes les 5 minutes"
+  ? "Données publiées par la station toutes les minutes"
   : "Mise à jour automatique toutes les 10 secondes";
 
 // Graduations de la boussole
