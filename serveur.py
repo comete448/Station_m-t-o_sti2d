@@ -277,7 +277,9 @@ def publier():
     À chaque fois on repart d'un dépôt neuf avec un seul commit, puis on écrase la branche (push -f) :
     la branche ne garde que la dernière version et le dépôt ne grossit pas."""
     dossier = os.path.join(DOSSIER, ".publication")
-    shutil.rmtree(dossier, ignore_errors=True)
+    # git met ses fichiers en lecture seule : on enlève cette protection avant de supprimer (Windows)
+    if os.path.exists(dossier):
+        shutil.rmtree(dossier, onerror=lambda fonction, chemin, _: (os.chmod(chemin, 0o700), fonction(chemin)))
     os.makedirs(dossier)
     for nom, contenu in fichiers_a_publier().items():
         with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
