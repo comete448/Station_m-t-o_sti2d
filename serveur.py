@@ -272,16 +272,34 @@ def git(*arguments, dossier):
     return subprocess.run(commande, cwd=dossier, check=True, capture_output=True, text=True).stdout
 
 
+# Fichiers "en direct" des dernières minutes : { numéro de minute : { nom : contenu } }.
+# GitHub garde 5 min en cache un fichier déjà demandé. Un fichier au nom NOUVEAU, lui, est servi tout de suite.
+# On publie donc chaque minute le dernier relevé dans direct/<minute>/ (minute = secondes depuis 1970 // 60) :
+# l'appli et le site calculent le numéro de la minute et lisent toujours un fichier neuf.
+MINUTES_GARDEES = 5
+recents = {}
+
+
 def publier():
     """Écrit les fichiers JSON dans le dossier .publication et les envoie sur la branche 'donnees'.
     À chaque fois on repart d'un dépôt neuf avec un seul commit, puis on écrase la branche (push -f) :
     la branche ne garde que la dernière version et le dépôt ne grossit pas."""
+    fichiers = fichiers_a_publier()
+    minute = int(time.time() // 60)
+    recents[minute] = {nom: fichiers[nom] for nom in ("actuel.json", "historique_1h.json")}
+    for ancienne in [m for m in recents if m <= minute - MINUTES_GARDEES]:
+        del recents[ancienne]
+    for m, contenus in recents.items():
+        for nom, contenu in contenus.items():
+            fichiers[f"direct/{m}/{nom}"] = contenu
+
     dossier = os.path.join(DOSSIER, ".publication")
     # git met ses fichiers en lecture seule : on enlève cette protection avant de supprimer (Windows)
     if os.path.exists(dossier):
         shutil.rmtree(dossier, onerror=lambda fonction, chemin, _: (os.chmod(chemin, 0o700), fonction(chemin)))
     os.makedirs(dossier)
-    for nom, contenu in fichiers_a_publier().items():
+    for nom, contenu in fichiers.items():
+        os.makedirs(os.path.dirname(os.path.join(dossier, nom)), exist_ok=True)
         with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
             f.write(contenu)
     git("init", "-q", "-b", BRANCHE_DONNEES, dossier=dossier)
@@ -293,6 +311,8 @@ def publier():
 def boucle_publication():
     time.sleep(15)   # laisse arriver le premier relevé
     while True:
+        # on publie à hh:mm:02 : l'appli et le site lisent le fichier de la minute à partir de hh:mm:15
+        time.sleep(PUBLICATION_S - time.time() % PUBLICATION_S + 2)
         try:
             publier()
             print(datetime.now().strftime("%H:%M:%S"), "données publiées sur GitHub")
@@ -300,7 +320,6 @@ def boucle_publication():
             print("Publication impossible :", erreur.stderr.strip()[:300])
         except OSError as erreur:
             print("Publication impossible (git est-il installé ?) :", erreur)
-        time.sleep(PUBLICATION_S)
 
 
 if __name__ == "__main__":

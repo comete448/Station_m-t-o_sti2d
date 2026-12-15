@@ -28,45 +28,37 @@ const SOURCE_PI = {
 };
 
 // ---- Source 2 : les fichiers JSON publiés par le Pi sur la branche "donnees" du dépôt GitHub
-// Le Pi publie toutes les minutes. GitHub garde 5 min en cache l'adresse ".../donnees/fichier.json",
-// donc on demande d'abord l'identifiant (sha) du dernier commit, puis on lit ".../<sha>/fichier.json",
-// qui est toujours à jour. La demande du sha est « conditionnelle » : tant que rien n'a changé, GitHub
-// répond 304 et cela ne compte pas dans sa limite de 60 demandes par heure.
-const DEPOT = "comete448/Station_m-t-o_sti2d";
-const BRANCHE_DONNEES = "donnees";
-let promesseDossier = null, dossierLuA = 0;
+// GitHub garde 5 min en cache un fichier déjà demandé, mais sert tout de suite un fichier au nom NOUVEAU.
+// Le Pi publie donc chaque minute, à hh:mm:02, le dernier relevé dans direct/<minute>/
+// (minute = secondes depuis 1970 divisé par 60). On lit le fichier de la minute en cours à partir
+// de hh:mm:15, ou celui d'une minute précédente s'il manque. Aucune demande à l'API de GitHub :
+// pas de limite, même si toute la classe regarde en même temps depuis le même réseau.
+const DONNEES = "https://raw.githubusercontent.com/comete448/Station_m-t-o_sti2d/donnees/";
 
-async function lireDossierGitHub() {
-  try {
-    const reponse = await fetch(`https://api.github.com/repos/${DEPOT}/commits/${BRANCHE_DONNEES}`,
-      { headers: { Accept: "application/vnd.github.sha" }, cache: "no-cache" });
-    if (reponse.ok) return { adresse: `https://raw.githubusercontent.com/${DEPOT}/${(await reponse.text()).trim()}/`, fixe: true };
-  } catch (e) { /* réseau */ }
-  // limite atteinte : on passe par le nom de la branche (jusqu'à 5 min de retard)
-  return { adresse: `https://raw.githubusercontent.com/${DEPOT}/${BRANCHE_DONNEES}/`, fixe: false };
+async function lireDirectGitHub(fichier) {
+  const minute = Math.floor((Date.now() / 1000 - 15) / 60);
+  for (let m = minute; m > minute - 4; m--) {
+    try {
+      return await lireJSON(`${DONNEES}direct/${m}/${fichier}`, "default");   // ne change jamais : cache permis
+    } catch (e) { /* pas (encore) publié : minute précédente */ }
+  }
+  return lireJSON(DONNEES + fichier, "default");   // secours : jusqu'à 5 min de retard
 }
 
-function dossierGitHub() {
-  if (!promesseDossier || Date.now() - dossierLuA > 5000) {
-    promesseDossier = lireDossierGitHub();   // partagée par les demandes faites en même temps
-    dossierLuA = Date.now();
-  }
-  return promesseDossier;
+// "actuel" et "historique 1h" : fichiers de la minute ; le reste change lentement (jusqu'à 5 min de retard)
+function lireGitHub(type, periode) {
+  const fichier = `${type}${periode ? "_" + periode : ""}.json`;
+  return type === "actuel" || (type === "historique" && periode === "1h")
+    ? lireDirectGitHub(fichier)
+    : lireJSON(DONNEES + fichier, "default");
 }
 
 const SOURCE_GITHUB = {
   nom: "github",
-  intervalleMs: 10000,       // on vérifie souvent : ça ne coûte rien tant que rien n'a changé
+  intervalleMs: 10000,       // vérifie souvent : le navigateur garde le fichier de la minute en cache
   retardMaxS: 5 * 60,
   rythme: "Données publiées par la station toutes les minutes",
-  async lire(type, periode) {
-    const fichier = `${type}${periode ? "_" + periode : ""}.json`;
-    const dossier = await dossierGitHub();
-    // un fichier lu par son sha ne change jamais : le navigateur peut le garder en cache
-    return dossier.fixe
-      ? lireJSON(dossier.adresse + fichier, "default")
-      : lireJSON(`${dossier.adresse}${fichier}?t=${Date.now()}`);
-  },
+  lire: lireGitHub,
   exportCSV() {
     return null;             // le CSV complet est trop gros pour être publié : il n'existe que sur le Pi
   },

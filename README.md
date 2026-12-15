@@ -88,13 +88,17 @@ METEO;7.2;225;1.12;18.4;63;1013;140
 
 ## Retard des données sur GitHub, et comment passer au temps réel plus tard
 
-Sur GitHub, une mesure arrive avec **10 s à 1 min 15 de retard** : le Pi publie toutes les minutes,
-et le site vérifie toutes les 10 s s'il y a du nouveau. La page affiche l'âge exact de la mesure (« il y a 25 s »).
-Sur le réseau du Pi, le retard est de 10 s au plus.
+Sur GitHub, une mesure arrive avec **15 s à 1 min 25 de retard** : le Pi publie au début de chaque minute
+(à hh:mm:02), et le site lit la publication de la minute à partir de hh:mm:15. La page affiche l'âge exact
+de la mesure (« il y a 25 s »). Sur le réseau du Pi, le retard est de 10 s au plus.
 
-On ne peut pas publier beaucoup plus souvent : GitHub n'est pas fait pour le temps réel.
-Pour savoir quelle est la dernière publication, chaque visiteur interroge GitHub, qui accepte 60 demandes par heure
-et par connexion internet (les demandes sans nouveauté ne comptent pas).
+Comment ça marche : GitHub garde 5 min en cache un fichier déjà demandé, mais sert tout de suite un fichier
+au nom nouveau. Le Pi publie donc le dernier relevé dans `direct/<minute>/actuel.json` (avec
+`minute = secondes depuis 1970 ÷ 60`), et garde les 5 dernières minutes. Le site calcule ce numéro et lit
+toujours un fichier neuf. Il n'interroge pas l'API de GitHub : pas de limite de demandes, même si toute
+la classe regarde en même temps depuis le réseau du lycée. Les autres fichiers (historiques, statistiques)
+peuvent avoir jusqu'à 5 min de retard. On ne peut pas descendre beaucoup plus bas : GitHub n'est pas fait
+pour le temps réel.
 
 **Pour passer plus tard au vrai temps réel**, tout ce qui concerne la provenance des données est dans
 `docs/source.js`. Il suffit d'y écrire une nouvelle source qui fournit les mêmes fonctions
