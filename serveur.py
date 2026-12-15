@@ -3,14 +3,14 @@
 Installation (Raspberry Pi) : sudo apt install python3-flask python3-serial
 Lancement avec la micro:bit : python3 serveur.py /dev/ttyACM0
 Lancement sans la micro:bit : python3 serveur.py --simulation   (fausses mesures, base meteo_demo.db)
-Publication sur GitHub       : ajouter --publier (jeton dans jeton_github.txt, voir README)
+Publication sur GitHub       : ajouter --publier (git doit pouvoir pousser sur le dépôt, voir README)
 
 Trame attendue sur le port USB (une ligne toutes les 10 s) :
     METEO;vent;direction;pluie;temperature;humidite;pression;lumiere
     ex. METEO;7.2;225;1.12;18.4;63;1013;140
 """
-import csv, io, json, math, os, random, sqlite3, sys, threading, time
-import urllib.error, urllib.request
+import csv, io, math, os, random, sqlite3, sys, threading, time
+import shutil, subprocess
 from datetime import datetime, timedelta
 from flask import Flask, Response, jsonify, request, send_from_directory
 
@@ -36,7 +36,6 @@ SITE = os.path.join(DOSSIER, "docs")          # pages du site (les mêmes que su
 DEPOT = "comete448/Station_m-t-o_sti2d"
 BRANCHE_DONNEES = "donnees"
 PUBLICATION_S = 300                            # toutes les 5 minutes
-FICHIER_JETON = os.path.join(DOSSIER, "jeton_github.txt")
 
 app = Flask(__name__, static_folder=None)
 
@@ -265,49 +264,39 @@ def fichiers_a_publier():
     return fichiers
 
 
-def github(methode, chemin, donnees, jeton):
-    requete = urllib.request.Request(
-        f"https://api.github.com/repos/{DEPOT}/{chemin}", method=methode,
-        data=json.dumps(donnees).encode(),
-        headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json",
-                 "User-Agent": "station-meteo-sin"})
-    with urllib.request.urlopen(requete, timeout=30) as reponse:
-        return json.loads(reponse.read())
+def git(*arguments, dossier):
+    """Lance une commande git dans `dossier` (renvoie la sortie, lève une erreur si git échoue)."""
+    commande = ["git", "-c", "safe.directory=*", "-c", "user.name=Station meteo SIN",
+                "-c", "user.email=station@meteo.local", *arguments]
+    return subprocess.run(commande, cwd=dossier, check=True, capture_output=True, text=True).stdout
 
 
-def publier(jeton):
-    """Remplace le contenu de la branche 'donnees' par un seul commit contenant les fichiers JSON.
-    On n'empile pas les commits : la branche ne garde que la dernière version."""
-    arbre = [{"path": nom, "mode": "100644", "type": "blob", "content": contenu}
-             for nom, contenu in fichiers_a_publier().items()]
-    sha_arbre = github("POST", "git/trees", {"tree": arbre}, jeton)["sha"]
-    sha_commit = github("POST", "git/commits", {"message": "Relevés du " + datetime.now().strftime("%d/%m/%Y %H:%M"),
-                                                "tree": sha_arbre, "parents": []}, jeton)["sha"]
-    try:
-        github("PATCH", f"git/refs/heads/{BRANCHE_DONNEES}", {"sha": sha_commit, "force": True}, jeton)
-    except urllib.error.HTTPError as erreur:
-        if erreur.code not in (404, 422):
-            raise
-        # première publication : la branche n'existe pas encore
-        github("POST", "git/refs", {"ref": f"refs/heads/{BRANCHE_DONNEES}", "sha": sha_commit}, jeton)
+def publier():
+    """Écrit les fichiers JSON dans le dossier .publication et les envoie sur la branche 'donnees'.
+    À chaque fois on repart d'un dépôt neuf avec un seul commit, puis on écrase la branche (push -f) :
+    la branche ne garde que la dernière version et le dépôt ne grossit pas."""
+    dossier = os.path.join(DOSSIER, ".publication")
+    shutil.rmtree(dossier, ignore_errors=True)
+    os.makedirs(dossier)
+    for nom, contenu in fichiers_a_publier().items():
+        with open(os.path.join(dossier, nom), "w", encoding="utf-8") as f:
+            f.write(contenu)
+    git("init", "-q", "-b", BRANCHE_DONNEES, dossier=dossier)
+    git("add", "-A", dossier=dossier)
+    git("commit", "-q", "-m", "Relevés du " + datetime.now().strftime("%d/%m/%Y %H:%M"), dossier=dossier)
+    git("push", "-q", "-f", f"https://github.com/{DEPOT}.git", f"{BRANCHE_DONNEES}:{BRANCHE_DONNEES}", dossier=dossier)
 
 
 def boucle_publication():
-    jeton = os.environ.get("GITHUB_TOKEN")
-    if not jeton and os.path.exists(FICHIER_JETON):
-        jeton = open(FICHIER_JETON).read().strip()
-    if not jeton:
-        print("Publication désactivée : pas de jeton (fichier jeton_github.txt ou variable GITHUB_TOKEN)")
-        return
     time.sleep(15)   # laisse arriver le premier relevé
     while True:
         try:
-            publier(jeton)
+            publier()
             print(datetime.now().strftime("%H:%M:%S"), "données publiées sur GitHub")
-        except urllib.error.HTTPError as erreur:
-            print("Publication refusée par GitHub :", erreur.code, erreur.read().decode(errors="ignore")[:200])
+        except subprocess.CalledProcessError as erreur:
+            print("Publication impossible :", erreur.stderr.strip()[:300])
         except OSError as erreur:
-            print("Publication impossible (réseau ?) :", erreur)
+            print("Publication impossible (git est-il installé ?) :", erreur)
         time.sleep(PUBLICATION_S)
 
 

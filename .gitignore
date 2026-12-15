@@ -9,3 +9,6 @@ __pycache__/
 
 # jeton GitHub du Pi : ne JAMAIS le publier
 jeton_github.txt
+
+# copie de travail de la publication
+.publication/
