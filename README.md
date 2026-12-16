@@ -69,6 +69,18 @@ Génère des mesures fictives (et 30 jours d'historique au premier lancement) da
 Ajouter `--publier` pour envoyer ces mesures fictives sur GitHub : le site affiche alors un bandeau « Mode simulation ».
 Sur Windows : `pip install flask` d'abord.
 
+## Programmer la micro:bit
+
+1. Ouvrir https://makecode.microbit.org → **Nouveau projet** → onglet **JavaScript**.
+2. **Extensions** : ajouter `weather-bit` (SparkFun) et `bluetooth`.
+3. Coller le contenu de `microbit/programme.ts`.
+4. Roue dentée → **Paramètres du projet** → cocher **No Pairing Required**.
+5. **Télécharger** et copier le fichier `.hex` sur le lecteur MICROBIT.
+
+Au démarrage, la micro:bit affiche un parapluie puis éteint son écran (il sert de capteur de lumière).
+Bouton A : valeur brute de la girouette (étalonnage). Bouton B : température sur l'écran.
+Réglages en tête du programme : `R_RAPPEL` (girouette) et `ALTITUDE_M` (pression ramenée au niveau de la mer).
+
 ## Format de la trame (USB et Bluetooth)
 
 ```
