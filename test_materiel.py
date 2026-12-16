@@ -140,6 +140,10 @@ class Bilan:
                 print(f"{i:>3}   {NOMS[i]:<4}  {theorie(i, r):6.0f}    {mesures}")
             print(f"{len(par_position)}/16 positions vues. Chaque direction doit avoir ses mesures "
                   "sur sa ligne et aucune ligne ne doit en avoir deux différentes.")
+            if len(par_position) == 16:
+                valeurs = [round(sum(par_position[i]) / len(par_position[i])) for i in range(16)]
+                print("\nLigne à coller dans programme.ts (girouette étalonnée sur les vraies mesures) :")
+                print("const MESURES_GIROUETTE: number[] = [" + ", ".join(map(str, valeurs)) + "]")
             if r != R_RAPPEL:
                 print(f"\n-> La résistance de rappel réelle semble être {r} ohms (programme : {R_RAPPEL}).")
                 print(f"   Mettre R_RAPPEL = {r} dans le programme micro:bit ET dans ce script,"

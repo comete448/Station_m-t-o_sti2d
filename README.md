@@ -72,7 +72,7 @@ Sur Windows : `pip install flask` d'abord.
 ## Programmer la micro:bit
 
 1. Ouvrir https://makecode.microbit.org → **Nouveau projet** → onglet **JavaScript**.
-2. **Extensions** : ajouter `weather-bit` (SparkFun) et `bluetooth`.
+2. **Extensions** : ajouter `bluetooth`. Le BME280 est lu par le programme lui-même : l'extension `weather-bit` n'est pas nécessaire.
 3. Coller le contenu de `microbit/programme.ts`.
 4. Roue dentée → **Paramètres du projet** → cocher **No Pairing Required**.
 5. **Télécharger** et copier le fichier `.hex` sur le lecteur MICROBIT.
