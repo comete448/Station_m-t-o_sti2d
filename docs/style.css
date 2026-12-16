@@ -157,3 +157,14 @@ tr:last-child td { border-bottom: 0; }
   .boussole { width: 100px; height: 100px; }
   nav a { padding: 6px 10px; }
 }
+
+/* ---- bouton d'installation de l'appli Android */
+.bouton-apk { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
+  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.bouton-apk:hover { filter: brightness(1.1); }
+.bouton-apk:focus-visible { outline: 3px solid var(--accent-clair); outline-offset: 2px; }
+.bouton-apk svg { width: 20px; height: 20px; flex: none; }
+.bouton-apk.grand { padding: 12px 20px; font-size: 1.05rem; }
+@media (prefers-color-scheme: dark) { .bouton-apk { color: #0c141d; } }
+.entete-ligne nav { margin-left: auto; }
+@media (max-width: 520px) { .entete .bouton-apk span { display: none; } .entete .bouton-apk { padding: 8px 10px; } }
