@@ -136,3 +136,14 @@ docs/                 le site (servi par le Pi et par GitHub Pages)
   historique.js       page Historique
 microbit/programme.ts programme MakeCode de la micro:bit (envoie la trame)
 ```
+
+## Tester le matériel
+
+Avant la mise en service, le script `test_materiel.py` vérifie les trames de la micro:bit et aide à étalonner la girouette.
+Il se lance à la place de `serveur.py`, car un seul programme peut lire le port USB :
+
+```bash
+python3 test_materiel.py /dev/ttyACM0     # Ctrl+C : arrêt et bilan
+```
+
+Bouton A de la micro:bit : valeur brute de la girouette. Il faut relever les 16 positions, puis lire le bilan, qui indique la bonne résistance de rappel.
